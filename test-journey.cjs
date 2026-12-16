@@ -1,0 +1,70 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+
+(async () => {
+    const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH, args:['--disable-webgl'] });
+    try {
+        const p = await browser.newPage({reducedMotion:'reduce'});
+        const errors=[];
+        p.on('pageerror',e=>{console.error(e);errors.push(e.message);});
+        p.setDefaultTimeout(8000);
+        await p.goto(process.env.NOVA_URL || pathToFileURL(__dirname+'/index.html').href);
+        const act=name=>p.click('#journey [data-j="'+name+'"]');
+        for(const width of [320,390,575,768,820,925,1100,1280,1440]){
+            await p.setViewportSize({width,height:840});
+            await p.click('#journey-open');
+            assert(await p.locator('#journey .j-main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),String(width));
+            await p.click('#journey-close');
+        }
+        await p.click('#journey-open');
+        await p.fill('#j-prompt','مقاله، تأیید، شمارش: تجربهٔ سفر');
+        await act('suggest');
+        assert.equal(await p.locator('.j-step').count(),2);
+        await act('canvas');
+        assert.equal(await p.locator('#blocks .block').count(),3);
+        await p.fill('#graph-name','طرح آزمایشی');
+        await p.click('#live-editor');
+        assert.equal(await p.inputValue('#j-name'),'طرح آزمایشی');
+        await act('start');
+        await act('pause');
+        await p.reload();
+        await p.click('#journey-open');
+        await act('run');
+        await act('resume');
+        await p.waitForSelector('.j-step.review');
+        await act('inbox');
+        await act('view-0');
+        await act('decision');
+        await p.fill('.review textarea','یک دو سه');
+        await act('approve');
+        await p.waitForSelector('[data-j=download]');
+        assert.match(await p.locator('.j-step').last().textContent(),/۳ واژه/);
+        await act('edit');
+        await p.locator('.j-step summary').first().click();
+        await p.locator('[data-field=when]').first().fill('ناموجود');
+        await act('test');
+        assert.equal(await p.locator('.j-step.skip').count(),2);
+        await act('build');
+        await act('template-2');
+        await p.fill('#j-brief','متن');
+        await act('test');
+        assert.equal(await p.locator('.j-step.error').count(),2);
+        await p.locator('.error textarea').first().fill('۴ ۶');
+        await p.locator('[data-j=retry]').first().click();
+        assert.equal(await p.locator('.j-step.error').count(),1);
+        await p.click('#journey-close');
+        await p.click('#open-chat');
+        await p.fill('#question','گردش کار تحقیق، مقاله و طراحی: معرفی سفر');
+        await p.press('#question','Enter');
+        await act('propose');
+        assert.equal(await p.locator('#team [name=tools]:checked').count(),3);
+        await p.click('#team form .cta');
+        await p.waitForSelector('#journey:not([hidden])');
+        await p.waitForFunction(()=>document.querySelectorAll('.node-overlay').length===3);
+        assert.equal(await p.inputValue('#j-brief'),'معرفی سفر');
+        assert.equal(await p.locator('.j-step').count(),3);
+        assert.deepEqual(errors,[]);
+        console.log('Workflow layout, prompt, canvas, pause, reload, approval, condition, parallel errors and retry passed');
+    } finally {await browser.close();}
+})();

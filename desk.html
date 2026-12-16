@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="assets/assistant.webp" />
+        <script>
+            if (new URLSearchParams(location.search).get('demo') !== 'office') location.replace('index.html#list');
+        </script>
+        <title>دفتر هوشمند سازمان | میز کار</title>
+        <link rel="stylesheet" href="office.css" />
+        <script defer src="catalog.js"></script>
+        <script defer src="icons.js"></script>
+        <script defer src="office.js"></script>
+    </head>
+    <body>
+        <button id="shade" aria-label="بستن منو" data-do="dismiss"></button>
+        <aside id="sidebar" aria-label="منوی اصلی">
+            <a class="brand" href="desk.html?demo=office"><i data-icon="Origami"></i>دفتر هوشمند</a>
+            <nav>
+                <button class="current" data-do="home"><i data-icon="House"></i>میز کار</button>
+                <button data-do="history"><i data-icon="History"></i>تاریخچه فعالیت‌ها</button>
+                <button data-do="store"><i data-icon="Gift"></i>هدایای سازمانی</button>
+                <a href="index.html?demo=office"><i data-icon="Box"></i>نمای سه‌بعدی</a>
+            </nav>
+            <nav id="agents"></nav>
+            <button class="profile" data-do="quests">
+                <span class="avatar"><i data-icon="UserRound"></i></span>
+                <span>حساب نمایشی<small id="level"></small></span>
+                <i data-icon="ChevronLeft"></i>
+            </button>
+        </aside>
+        <header>
+            <button
+                class="mobile"
+                data-do="menu"
+                aria-controls="sidebar"
+                aria-expanded="false"
+                aria-label="منو"
+            >
+                <i data-icon="Menu"></i>
+            </button>
+            <span class="crumb"><i data-icon="House"></i>خانه<i data-icon="ChevronLeft"></i></span>
+            <b>میز کار</b>
+            <button class="help" data-do="help"><i data-icon="CircleHelp"></i>راهنما</button>
+            <button class="balance" data-do="store"><i data-icon="Coins"></i><span id="coins"></span></button>
+        </header>
+        <main>
+            <section class="welcome">
+                <img src="assets/assistant.webp" alt="" />
+                <h1>سلام، روزت بخیر!</h1>
+                <p>امروز چه کاری برات انجام بدم؟</p>
+                <form id="request">
+                    <label
+                        ><i data-icon="Sparkles"></i
+                        ><select aria-label="انتخاب دستیار" id="scope">
+                            <option value="">انتخاب خودکار</option></select
+                        ><i data-icon="ChevronDown"></i
+                    ></label>
+                    <input
+                        autocomplete="off"
+                        maxlength="300"
+                        id="prompt"
+                        aria-label="درخواست شما"
+                        placeholder="مثلاً خلاصه کارتابل امروز رو نشونم بده…"
+                        required
+                    />
+                    <button class="send" aria-label="ارسال درخواست"><i data-icon="Send"></i></button>
+                </form>
+            </section>
+            <div class="heading">
+                <h2><i data-icon="Layers"></i>دستیارهای سازمانی</h2>
+                <button class="link" data-do="search">
+                    <i data-icon="Search"></i>همه ابزارها<kbd dir="ltr">Ctrl K</kbd>
+                </button>
+            </div>
+            <section id="cards" aria-label="دستیارهای سازمانی"></section>
+            <section class="recent">
+                <div class="heading">
+                    <h2><i data-icon="Clock"></i>فعالیت‌های اخیر</h2>
+                    <button class="link" data-do="history">مشاهده همه<i data-icon="ChevronLeft"></i></button>
+                </div>
+                <div id="rows"></div>
+            </section>
+            <footer>نسخهٔ نمایشی · درخواست‌ها در همین مرورگر شبیه‌سازی می‌شوند.</footer>
+        </main>
+        <dialog aria-labelledby="title"></dialog>
+    </body>
+</html>

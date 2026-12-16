@@ -1,0 +1,98 @@
+.studio.list-only .views:has(#open-team) { display:flex }
+.studio.list-only .views .view-mode-btn { display:none }
+@media(max-width:1150px) {
+    .studio .views:has(#open-team) button { padding-inline:9px; font-size:13px }
+}
+@media(max-width:370px) {
+    .studio .views:has(#open-team) button { padding-inline:5px; font-size:11px; gap:3px }
+}
+#flows {
+    --line:#e3dbf7;
+    margin:auto; padding:0; width:min(950px,94vw); height:min(720px,93dvh);
+    max-width:100%; max-height:100dvh; border:1px solid white; color:var(--ink);
+    background:#fefcff; border-radius:26px; box-shadow:0 20px 90px #39156945;
+    font:inherit; font-size:15px; overflow:hidden; text-align:right;
+}
+#flows::backdrop { background:#c1adfb70; backdrop-filter:blur(19px) }
+#flows :is(button,input,select) { font:inherit; color:inherit; border-radius:12px; padding:0 12px; min-height:41px }
+#flows button, #flows select { cursor:pointer; font-weight:700 }
+#flows button { background:none; border:none; justify-content:center; gap:8px }
+#flows :is(button,.flow-bar,strong,h3,h2,.flow-row,.flow-actions,.flow-tile) { display:flex; align-items:center }
+#flows :is(strong,h3,h2) { gap:10px; margin:0; font-weight:850; font-size:18px }
+#flows :is(strong,h3) svg { color:var(--accent) }
+#flows .line-icon { width:21px; height:21px; flex:none }
+#flows button:hover { background:#eee7ff }
+#flows button:disabled { opacity:.3; cursor:default }
+#flows .flow-bar { padding:0 22px; height:64px; justify-content:space-between; border-bottom:1px solid var(--line); background:linear-gradient(105deg,#faf7ff,#f2edff) }
+.flow-body { display:grid; grid-template-columns:34% minmax(0,1fr); height:calc(100% - 64px) }
+#flows aside { background:linear-gradient(140deg,#f0eaff,#f8f6ff); padding:22px 16px; overflow:auto; border-left:1px solid var(--line) }
+#flows h3 { margin:0 4px 17px }
+#flows h3:not(:first-child) { margin-top:25px; padding-top:20px; border-top:1px solid #ded2fa }
+#flows aside button, #flows li { background:white; border:1px solid var(--line); box-shadow:0 3px 8px #58219106; border-radius:14px }
+#flows aside button { text-align:right; width:100%; margin-bottom:10px; padding:12px; gap:12px }
+#flows aside button[aria-pressed=true] { background:#ede2ff; border-color:#8645fa; box-shadow:0 0 0 1px #8645fa }
+#flows aside button::after { content:''; border:1px solid #9485b5; border-radius:50%; width:14px; height:14px }
+#flows aside [aria-pressed=true]::after { background:var(--accent); box-shadow:inset 0 0 0 3px white; border-color:var(--accent) }
+#flows span { flex:1; min-width:0 }
+#flows b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#flows small, #flows p { display:block; color:#72688b; font-size:13px; line-height:1.85; font-weight:500 }
+#flows p { margin:8px 0 18px; font-size:15px; overflow-wrap:anywhere }
+#flows .flow-tile { flex:none; width:44px; height:44px; border-radius:13px; justify-content:center; color:#7636df; background:#efe5ff }
+#flows .writing { color:#2262d9; background:#e1ebff }
+#flows .analysis, #flows .research, #flows li:nth-child(2) .design { color:#008866; background:#dcfaf1 }
+#flows .planning, #flows li:nth-child(3) .writing { color:#c85914; background:#fff0de }
+#flows section { min-height:0; display:flex; flex-direction:column }
+.flow-scroll { padding:24px 32px 10px; overflow:auto; flex:1 }
+#flows h2 { font-size:26px }
+#flows label { font-weight:750 }
+#flows input, #flows select { display:block; background:white; border:1px solid #cfc1ea; width:100%; margin-top:6px; height:46px }
+#flows aside select { display:none }
+#flows #flow-add { color:var(--accent); border:1px dashed #a37aed; text-align:center; background:#faf7ff }
+#flows ol { margin:22px 0 0; padding:0 24px 0 0; list-style:none }
+#flows li { position:relative; padding:10px 13px; margin-bottom:12px }
+#flows li::before, #flows li:not(:last-child)::after { content:''; position:absolute; right:-21px; top:32px; width:10px; height:10px; border-radius:50%; background:#8c48f3 }
+#flows li:not(:last-child)::after { border-radius:0; width:0; right:-17px; height:calc(100% + 13px); background:none; border-right:2px dotted #b397ef }
+#flows .flow-row { gap:4px }
+#flows .flow-row span { margin-right:8px }
+#flows .flow-row button { color:#77648f; padding:0; width:39px }
+#flows [data-act^=up] svg { transform:rotate(180deg) }
+.flow-output { white-space:pre-line; overflow-wrap:anywhere; margin-top:10px; border-top:1px solid var(--line); padding:10px 2px 2px; line-height:1.95 }
+.flow-output i { display:inline-block; width:33.33%; margin-top:8px; height:36px; vertical-align:middle }
+.flow-output i:first-child { border-radius:0 12px 12px 0 }
+.flow-output i:last-child { border-radius:12px 0 0 12px }
+.flow-actions { gap:10px; padding:14px 28px 20px; box-shadow:0 -6px 16px #40277106 }
+#flows button.primary { background:var(--purple); color:white; flex:1; min-height:49px; font-size:17px; box-shadow:0 5px 14px #7d33e72b }
+#flows .primary:hover { filter:brightness(1.07) }
+@media(prefers-reduced-motion:no-preference) {
+    #flows[open], #flows li:has(.flow-output) { animation:flow-in .32s ease-out backwards }
+    #flows li:nth-child(2) { animation-delay:.09s }
+    #flows li:nth-child(n+3) { animation-delay:.18s }
+    #flows button { transition:background .18s, filter .18s }
+    @keyframes flow-in { from { opacity:0; transform:translateY(12px) scale(.985) } }
+}
+@media(max-width:760px) {
+    #flows { width:100vw; height:100dvh; border-radius:0; font-size:14px }
+    #flows .flow-bar { height:54px; padding:0 12px }
+    .flow-body { grid-template-columns:100%; grid-template-rows:auto 1fr; height:calc(100% - 54px) }
+    #flows aside { padding:10px 14px; border:none }
+    #flows aside div { display:none }
+    #flows aside select { display:block; margin:0; background:#eee6ff; height:42px }
+    .flow-scroll { padding:16px 14px }
+    #flows h2 { font-size:21px }
+    #flows .flow-tile { width:36px; height:36px }
+    #flows li { padding:9px 5px }
+    #flows ol { padding-right:20px }
+    #flows .flow-row { gap:0 }
+    #flows .flow-row button { width:34px }
+    #flows .flow-row span { margin-right:5px }
+    #flows .flow-row b { white-space:normal }
+    .flow-actions { padding:10px 12px max(12px,env(safe-area-inset-bottom)) }
+    #flows button.primary { font-size:15px }
+}
+#flows .flow-row .flow-link[aria-pressed=true] { background:#ede2ff; color:var(--accent) }
+#flows .flow-row .flow-link { border:1px solid var(--line); margin-inline:3px }
+@media(max-width:380px) {
+    #flows .flow-row .flow-tile { display:none }
+}
+#flows .flow-row .flow-link { font-size:10px; width:42px; flex-direction:column; gap:0; flex:none }
+#flows .flow-link svg { width:17px; height:17px }

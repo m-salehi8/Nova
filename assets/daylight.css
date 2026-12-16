@@ -1,0 +1,77 @@
+body.studio {
+    --ink:#132538;
+    --muted:#536479;
+    --accent:#006f79;
+    --purple:linear-gradient(150deg,#008b93,#006471);
+    --soft:#e4f5f6;
+    --border:#cfdee6;
+    --lift:0 5px 14px #18385620,inset 0 1px 3px white;
+    --edge:clamp(10px,1.8vw,32px);
+    background:radial-gradient(ellipse at 50% 26%,#fff,#eef6ff 49%,#ccdaeb);
+}
+.studio #canvas-container:before {
+    inset:55% -50% -25%;
+    background:linear-gradient(#ffffff80 1px,transparent 1px),linear-gradient(90deg,#ffffff80 1px,transparent 1px);
+    background-size:76px 64px;
+    transform:perspective(460px) rotateX(58deg);
+    mask-image:linear-gradient(transparent,black);
+}
+.studio :is(.office-header,.camera-tools,.entry,.suggestions button,.status-pill,#nova-help) {
+    background:linear-gradient(155deg,#fffffffa,#ecf3faf5);
+    border:1px solid #b4c4d6;
+    box-shadow:var(--lift);
+    color:var(--ink);
+}
+.studio .office-header {border-radius:19px}
+.studio .views,.studio #request {background:none;box-shadow:none;border:0;backdrop-filter:none}
+.studio #request {padding:0}
+.studio .views :is(button,#journey-open,#open-team,#open-chat),.studio .camera-tools button {background:none;color:var(--ink)}
+.studio .views button:is([aria-pressed=true],[aria-expanded=true]) {
+    color:#00353c;background:linear-gradient(#a6ffff,#4ae8eb);
+    box-shadow:0 0 12px #00dbdf44,inset 0 0 0 1px #00bcbf;
+}
+.studio .views [aria-pressed=true] i {color:inherit}
+.studio .entry {border-radius:38px}
+.studio .entry button {background:#ff7400;color:#fff;box-shadow:0 3px 10px #ff840040}
+.studio .entry:focus-within {border-color:#009da4;box-shadow:0 0 0 3px #00babe26}
+.studio .entry input::placeholder {color:#526276}
+.studio .status-pill {padding:3px 11px}
+.studio .status-pill>span:first-child {display:block;background:#8b9aa6!important}
+.studio .on-duty .status-pill,.studio .status-pill[data-status=working] {background:#fff7ea!important;border-color:#ff8e2b;box-shadow:0 0 16px #ff931966}
+.studio .on-duty .status-pill span {color:#773900!important}
+.studio .on-duty .status-pill>span:first-child,.studio .status-pill[data-status=working]>span:first-child{background:#ff7900!important}
+.studio :is(.suggestions button:hover,.views button:hover,.node-overlay:hover .status-pill,#nova-help button:hover) {background:#d9fafb}
+.studio #nova {width:clamp(80px,11vw,175px);filter:drop-shadow(0 8px 6px #20486530)}
+.studio #nova-face:before {background:radial-gradient(ellipse,#21babe55,transparent 70%)}
+.studio #nova-face span {font-size:13px;max-width:min(190px,37vw);transform:none}
+.studio #nova-help button {background:var(--soft)}
+.studio #bento-overlay {background:#e7eff7f2}
+@media(min-width:921px){
+    .studio #request {left:50%;width:min(59vw,940px)}
+    .studio .camera-tools {flex-direction:row}
+    .studio .suggestions {padding-inline:4%}
+    .studio .office-header {height:56px}
+}
+@media(max-width:920px){
+    .studio #nova {width:74px}
+    .studio .status-pill {padding:3px 6px}
+}
+@media(max-width:570px){
+    .studio .status-pill {padding:3px 5px}
+    .studio .status-pill>span:first-child {display:none}
+}
+.studio .office-header .views button[aria-pressed=true] {background:linear-gradient(#bcffff,#57ebed)}
+.studio .office-brand small {background:var(--soft);color:var(--accent)}
+.studio #request #run-strip:not([hidden]) {
+    position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:12px;max-width:100%;width:max-content;
+    padding:6px 16px;background:#fffffff7;border:1px solid #c7d2dd;
+    border-radius:30px;color:var(--ink);box-shadow:var(--lift);font-size:14px;
+}
+#run-strip:before {content:'';width:10px;height:10px;flex:none;border-radius:50%;background:#ff7900}
+#run-strip :is(span,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#run-strip small {border-right:1px solid #ff7900;padding-right:12px;color:var(--muted)}
+.studio #run-strip:hover {outline:2px solid var(--accent)}
+@media(max-width:570px){
+    .studio #request #run-strip:not([hidden]) {bottom:calc(100% + 78px);font-size:12px;max-width:84%}
+}

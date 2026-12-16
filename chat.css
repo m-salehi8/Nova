@@ -1,0 +1,93 @@
+#open-chat { color:#6425cf; background:#fff }
+@media(min-width:921px) and (max-width:1240px) {
+    .studio .views:has(#open-chat) button { padding-inline:10px; font-size:14px }
+}
+@media(min-width:571px) and (max-width:800px) {
+    .studio .views:has(#open-chat) button { padding-inline:6px }
+    .studio .views:has(#open-chat) span { display:none }
+}
+@media(max-width:570px) {
+    .studio .views:has(#open-chat) button { padding-inline:9px; gap:4px; font-size:12px }
+}
+@media(max-width:410px) {
+    .studio .views:has(#open-chat) button { padding-inline:6px; font-size:11px }
+    .studio .views:has(#open-chat) svg { display:none }
+}
+#nova-chat {
+    --line:#e7e2f3; --faint:#f3effd;
+    margin:auto; width:min(1150px,96vw); height:min(850px,94dvh); max-width:100vw; max-height:100dvh;
+    border:1px solid white; border-radius:26px; padding:0; background:white; color:var(--ink);
+    box-shadow:0 25px 100px #30106640; font:inherit; font-size:15px; text-align:right; overflow:hidden;
+}
+#nova-chat::backdrop { background:#46287545; backdrop-filter:blur(12px) }
+#nova-chat[open] { display:grid; grid-template-columns:260px minmax(0,1fr) }
+#nova-chat [hidden] { display:none!important }
+#nova-chat :is(button,select,textarea,input) { background:transparent; color:inherit; font:inherit; min-width:0; border:0; border-radius:12px }
+#nova-chat :is(button,select,summary) { cursor:pointer; font-weight:650; font-size:14px }
+#nova-chat :is(header,button,header b,aside label,.controls,summary,.actions) { display:flex; align-items:center; gap:8px }
+#nova-chat button { min-height:40px; padding:6px 10px; justify-content:center }
+#nova-chat button:hover,#nova-chat [aria-pressed=true],#nova-chat [aria-current=true] { background:#ece4ff; color:#682dc6 }
+#nova-chat button:disabled { opacity:.55; cursor:default }
+#nova-chat .primary { background:linear-gradient(120deg,#884cee,#6121c8); color:white; box-shadow:0 4px 12px #651fbe25 }
+#nova-chat .primary:hover { filter:brightness(1.1) }
+#nova-chat header { height:66px; flex:none; padding-inline:20px; border-bottom:1px solid var(--line) }
+#nova-chat header b { font-size:17px; color:#652aca; flex:1 }
+#nova-chat header strong,#nova-chat nav span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#nova-chat aside,#nova-chat section { display:flex; flex-direction:column; min-height:0; min-width:0 }
+#nova-chat aside { background:linear-gradient(#f6f2ff,#faf9ff); padding:0 16px 18px; gap:14px; border-left:1px solid var(--line) }
+#nova-chat aside header { border:none; padding:0 }
+#nova-chat aside label { background:white; border:1px solid var(--line); border-radius:12px; padding:10px; font-size:13px }
+#nova-chat aside input { width:100% }
+#nova-chat nav { overflow:auto; flex:1; font-size:13px; color:var(--muted) }
+#nova-chat nav button { width:100%; text-align:right; margin-bottom:4px }
+#nova-chat small { font-size:12px; color:var(--muted); line-height:1.9 }
+#nova-chat :is(#show-list,#hide-list) { display:none }
+#nova-chat section { background:radial-gradient(ellipse at top,#f9f6ff,white 66%) }
+#nova-chat #chat-scroll { overflow:auto; flex:1; overscroll-behavior:contain; padding:16px 6% }
+#nova-chat #welcome { text-align:center; max-width:490px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center }
+#nova-chat #welcome img { width:clamp(75px,15vh,145px); filter:drop-shadow(0 12px 16px #7134ec26) }
+#nova-chat h2 { font-weight:900; font-size:clamp(23px,3vw,32px); margin:10px 0 4px }
+#nova-chat #welcome p { color:var(--muted); line-height:1.9; font-size:14px }
+#nova-chat #examples { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:10px; margin-top:22px }
+#nova-chat #examples button { border:1px solid var(--line); background:white; justify-content:start; padding:14px; box-shadow:0 3px 12px #40256a08 }
+#nova-chat #examples button:hover { border-color:#a26aff; background:#faf7ff }
+#nova-chat #examples svg { color:var(--accent) }
+#nova-chat #examples button:nth-child(2) svg { color:#008679 }
+#nova-chat #examples button:nth-child(3) svg { color:#c75834 }
+#nova-chat #examples button:nth-child(4) svg { color:#2765ce }
+#nova-chat article { white-space:pre-wrap; overflow-wrap:anywhere; line-height:2; max-width:740px; margin:8px auto 28px; text-align:start }
+#nova-chat article p { background:#efe7ff; width:fit-content; max-width:90%; padding:9px 16px; border-radius:18px 18px 4px 18px; margin-bottom:16px }
+#nova-chat article b { color:var(--accent); font-size:13px }
+#nova-chat .actions { margin-top:8px; flex-wrap:wrap; gap:2px }
+#nova-chat .actions button { font-size:12px; color:var(--muted); padding:5px }
+#nova-chat .actions svg { width:16px }
+#nova-chat footer { padding:6px 5% 12px; text-align:center; max-height:62%; overflow:auto }
+#nova-chat form { border:1px solid #d8c7fb; border-radius:20px; padding:12px 16px; box-shadow:0 5px 24px #50328812; margin:0 auto 6px; max-width:740px; text-align:right }
+#nova-chat form:focus-within { border-color:#9d6bf1 }
+#nova-chat textarea { display:block; width:100%; resize:none; line-height:1.85; padding:6px; text-align:start }
+#nova-chat #question { outline:none }
+#nova-chat .controls { gap:6px }
+#nova-chat select { background:var(--faint); max-width:45%; padding:6px; min-height:38px; font-size:13px }
+#nova-chat .controls button { margin-inline-start:auto; flex:none }
+#nova-chat #chat-info { font-size:13px; color:#883970 }
+#nova-chat details { color:var(--muted); font-size:13px }
+#nova-chat summary { font-size:12px; min-height:30px; width:fit-content }
+#nova-chat details textarea { background:var(--faint); margin-bottom:6px }
+#nova-chat input[type=file] { max-width:100% }
+@media(max-width:740px) {
+    #nova-chat[open] { display:block; width:100vw; height:100dvh; border-radius:0 }
+    #nova-chat section,#nova-chat aside { height:100% }
+    #nova-chat :is(#show-list,#hide-list) { display:flex }
+    #nova-chat:not(.listing) aside,#nova-chat.listing section { display:none }
+    #nova-chat header { height:56px; padding-inline:6px; gap:2px }
+    #nova-chat header button { padding:5px 8px; font-size:12px }
+    #nova-chat header strong { font-size:13px }
+    #nova-chat footer { padding:4px 10px max(6px,env(safe-area-inset-bottom)) }
+    #nova-chat form { padding:9px }
+    #nova-chat select { max-width:42%; font-size:12px }
+    #nova-chat #examples button { font-size:12px; padding:10px 6px; gap:4px }
+    #nova-chat #examples { gap:6px; margin-top:14px }
+    #nova-chat #chat-scroll { padding:14px }
+    #nova-chat #welcome img { width:min(100px,14vh) }
+    #nova-chat textarea { font-size:16px }
+}

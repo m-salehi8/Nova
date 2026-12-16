@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <link rel="icon" href="assets/assistant.webp">
+  <title>دفتر سه‌بعدی سازمان</title>
+  <link rel="stylesheet" href="assets/spatial.css">
+  <style>
+    @font-face {font-family:Vazirmatn; src:url(assets/vazirmatn.woff2); font-weight:100 900}
+    :root {
+      --bg-deep: #060a14;
+      --glass-surface: rgba(13, 20, 36, 0.76);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --card-surface: rgba(23, 33, 56, 0.62);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #111c36 0%, #060a14 78%);
+      color: #f8fafc;
+      font-family: 'Vazirmatn', 'Tahoma', system-ui, -apple-system, sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    #labels-layer, #fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #labels-layer { z-index: 10; }
+    #fx-layer { z-index: 70; }
+
+    .node-overlay {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .hud-glass {
+      background: var(--glass-surface);
+      backdrop-filter: blur(22px) saturate(155%);
+      -webkit-backdrop-filter: blur(22px) saturate(155%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 22px 50px -12px rgba(2, 6, 23, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .hud-card {
+      background: var(--card-surface);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .node-overlay { transition: opacity 0.2s ease; }
+      .speech-bubble { animation: floatUp 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+      .pulse-amber { animation: pulseAmber 1.8s infinite; }
+      .coin-float { animation: coinBurst 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .confetti-bit { animation: confettiDrop 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+      .drawer-panel {
+        transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .coin-float { animation: coinFade 0.9s ease forwards; }
+      .confetti-bit { display: none; }
+    }
+
+    @keyframes floatUp {
+      from { opacity: 0; transform: translateY(8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pulseAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+    @keyframes coinBurst {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+      18% { opacity: 1; transform: translate(-50%, -22px) scale(1.08); }
+      80% { opacity: 1; transform: translate(-50%, -68px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -94px) scale(0.92); }
+    }
+    @keyframes coinFade {
+      0% { opacity: 1; transform: translate(-50%, -24px); }
+      100% { opacity: 0; transform: translate(-50%, -24px); }
+    }
+    @keyframes confettiDrop {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.4); }
+    }
+
+    /* Native Modal Dialogs */
+    dialog:modal {
+      overscroll-behavior: contain;
+      max-width: min(94vw, 60rem);
+      border: 0;
+      padding: 0;
+      background: transparent;
+      margin: auto;
+      color: #f8fafc;
+    }
+    dialog:modal::backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(8px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+    }
+    .ltr-code {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+  <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="programs.css">
+  <link rel="stylesheet" href="nova.css">
+  <link rel="stylesheet" href="flows.css">
+  <link rel="stylesheet" href="team.css">
+  <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="builder.css">
+  <link rel="stylesheet" href="journey.css">
+  <link rel="stylesheet" href="assets/daylight.css">
+</head>
+<body class="antialiased selection:bg-amber-400/30 selection:text-amber-100">
+
+  <!-- 3D Spatial Ecosystem Viewport -->
+  <div id="canvas-container" aria-label="دفتر سه‌بعدی دستیارها"></div>
+
+  <!-- 3D Projected Island Badges -->
+  <div id="labels-layer"></div>
+
+  <!-- Floating Particle / Coin Burst FX Layer -->
+  <div id="fx-layer" aria-hidden="true"></div>
+
+  <header class="office-header surface">
+    <div class="office-brand">
+      <span data-icon="Building"></span><b id="office-name">دفتر سه‌بعدی</b><small>نمایشی</small>
+    </div>
+    <div class="views">
+      <button class="view-mode-btn" data-mode="spatial" aria-label="دفتر" aria-pressed="true"><i data-icon="Box"></i><span>دفتر</span></button>
+      <button class="view-mode-btn" data-mode="bento" aria-label="داشبورد" aria-pressed="false"><i data-icon="Grid"></i><span>داشبورد</span></button>
+    </div>
+    <a href="desk.html?demo=office" aria-label="میز کار دوبعدی" title="میز کار دوبعدی"><i data-icon="ArrowUpLeft"></i><span>میز کار دوبعدی</span></a>
+    <button id="btn-open-palette" aria-label="جست‌وجو" aria-keyshortcuts="Control+k Meta+k">
+      <i data-icon="Search"></i><span>جست‌وجو</span><kbd dir="ltr">Ctrl K</kbd>
+    </button>
+    <button id="btn-plans" aria-label="برنامه‌های من" title="یادآورها و قواعد"><i data-icon="Bell"></i><span>برنامه‌های من</span></button>
+    <button id="btn-history" aria-label="فعالیت‌ها"><i data-icon="History"></i><span>فعالیت‌ها</span></button>
+    <button id="btn-open-store" title="فروشگاه پاداش‌ها" aria-label="فروشگاه پاداش‌ها">
+      <span id="hud-coin-count">۱۸۰</span><i data-icon="Coins"></i>
+    </button>
+    <button id="more" popovertarget="office-menu" aria-label="گزینه‌های بیشتر"><i data-icon="More"></i></button>
+  </header>
+
+  <div id="office-menu" popover class="surface">
+    <button id="btn-build"><i data-icon="Building"></i>مدیریت فضای کاری</button>
+    <button id="btn-toggle-quests" aria-expanded="false" aria-controls="quests-panel">
+      <i data-icon="Award"></i>مأموریت‌ها <span id="quests-progress-pill"></span>
+    </button>
+    <button id="btn-run-sim"><i data-icon="Workflow"></i><span id="btn-run-label">اجرای چرخه کامل</span></button>
+    <button class="cam-preset" data-cam="topdown"><i data-icon="Layers"></i>نمای بالا</button>
+    <button class="cam-preset" data-cam="focus"><i data-icon="Target"></i>تمرکز روی میز</button>
+    <button id="btn-reset"><i data-icon="RotateCcw"></i>بازنشانی نما و جریان</button>
+  </div>
+
+  <!-- Comfortable Bento Quick-Dashboard Mode Overlay (Toggleable via "داشبورد سریع") -->
+  <section id="bento-overlay" aria-label="نمای سریع دستیارها و ابزارها" class="hidden fixed inset-0 z-20 pt-20 pb-24 px-4 sm:px-8 overflow-y-auto custom-scrollbar bg-slate-950/55 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-white">فهرست دستیارها</h1>
+          <p class="text-xs text-slate-400 mt-0.5">یک خدمت را انتخاب کنید یا گفت‌وگو را باز کنید.</p>
+        </div>
+        <button type="button" id="btn-back-3d" class="px-3 py-1.5 rounded-xl hud-glass text-xs font-bold text-amber-300 hover:border-amber-400/50 transition">بازگشت به دفتر</button>
+      </div>
+      <div id="bento-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </div>
+  </section>
+
+  <div class="camera-tools" aria-label="کنترل دوربین">
+    <button id="zoom-in" aria-label="بزرگ‌نمایی">+</button>
+    <button id="zoom-out" aria-label="کوچک‌نمایی">−</button>
+    <button id="fit" aria-label="نمای کلی"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+  </div>
+  <form id="request" class="surface" aria-label="درخواست از دستیارها">
+    <div class="entry">
+      <i data-icon="Spark"></i>
+      <input id="request-input" type="text" autocomplete="off" aria-label="درخواست شما" placeholder="چه کاری برات انجام بدم؟" />
+      <button aria-label="ارسال درخواست"><i data-icon="Up"></i></button>
+    </div>
+    <output id="route" for="request-input" aria-live="polite"></output>
+    <div class="suggestions">
+      <button type="button" data-task="hr.submit_leave_to_abpm"><i data-icon="CalendarDays"></i>ثبت مرخصی</button>
+      <button type="button" data-task="food.propose_reserve"><i data-icon="Meal"></i>رزرو غذا</button>
+      <button type="button" data-task="didehban.run_sql_report"><i data-icon="ChartNoAxesColumn"></i>گزارش بودجه</button>
+      <button type="button" id="services" aria-label="همه خدمات" title="همه خدمات"><i data-icon="Grid"></i>همه خدمات</button>
+    </div>
+  </form>
+  <button id="assistants" class="surface" popovertarget="system-dock">
+    دستیارها<span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  </button>
+  <nav id="system-dock" popover class="surface" aria-label="دستیارها"></nav>
+  <div class="scenario surface" role="status"><span id="sim-stage-badge"></span></div>
+
+  <!-- Anchored Daily Quests Panel (No clipping, sits cleanly above dock) -->
+  <aside id="quests-panel" aria-label="مأموریت‌های امروز سازمان" class="hidden fixed bottom-36 right-4 z-35 w-[min(92vw,22rem)] hud-glass rounded-2xl p-4 shadow-2xl">
+    <div class="flex items-center justify-between pb-2.5 border-b border-white/10">
+      <div>
+        <div class="text-xs font-extrabold text-white">مأموریت‌های امروز سازمان</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">با انجام هر کار سکه بگیرید و در فروشگاه خرج کنید</div>
+      </div>
+      <button type="button" id="btn-close-quests" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="بستن مأموریت‌ها">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="quests-list" class="mt-3 space-y-2"></div>
+  </aside>
+
+  <!-- Comfortable Left Slide-Over Workspace Drawer (Non-Blocking & Accessible) -->
+  <aside inert id="workspace-drawer" aria-label="پنل تعاملی دستیار" class="drawer-panel fixed top-20 bottom-4 left-4 z-30 w-[min(92vw,27.5rem)] hud-glass rounded-3xl flex flex-col overflow-hidden opacity-0 -translate-x-[115%] pointer-events-none">
+    <div class="p-4 border-b border-white/10 flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="ws-avatar" class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-extrabold text-sm shrink-0 shadow-lg"></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 id="ws-title" class="text-sm font-extrabold text-white truncate">نام دستیار</h2>
+            <span id="ws-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold border">آماده</span>
+          </div>
+          <p id="ws-subtitle" class="text-[11px] text-slate-400 truncate mt-0.5">توضیح سامانه</p>
+        </div>
+      </div>
+      <button type="button" id="btn-close-drawer" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="بستن پنل دستیار">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="px-4 pt-2.5 pb-2 border-b border-white/10 flex items-center gap-1 bg-slate-950/30">
+      <button type="button" data-tab="chat" class="ws-tab flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold bg-white/15 text-white transition">گفتگو و اجرا</button>
+      <button type="button" data-tab="tools" class="ws-tab flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition">خدمات</button>
+      <button type="button" data-tab="logs" class="ws-tab flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition">فعالیت دستیار</button>
+    </div>
+
+    <div id="tab-chat" class="ws-panel flex-1 flex flex-col min-h-0">
+      <div class="p-3 border-b border-white/10 bg-slate-950/20">
+        <div class="text-[11px] font-semibold text-slate-400 mb-2">پیشنهادها</div>
+        <div id="ws-quick-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div id="ws-messages" role="log" class="flex-1 overflow-y-auto custom-scrollbar p-3.5 space-y-3"></div>
+      <form id="ws-chat-form" class="p-3 border-t border-white/10 bg-slate-950/40 flex items-center gap-2">
+        <input id="ws-chat-input" aria-label="پیام به دستیار" type="text" autocomplete="off" placeholder="درخواستتان را بنویسید…" class="flex-1 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40 transition" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold hover:bg-amber-300 active:scale-[0.98] transition shrink-0">ارسال</button>
+      </form>
+    </div>
+
+    <div id="tab-tools" class="ws-panel hidden flex-1 overflow-y-auto custom-scrollbar p-3.5 space-y-2.5"></div>
+
+    <div id="tab-logs" class="ws-panel hidden flex-1 flex flex-col min-h-0 p-3.5 gap-3">
+      <div class="grid grid-cols-3 gap-2">
+        <div class="p-2.5 rounded-xl hud-card text-center">
+          <div class="text-[10px] text-slate-400 font-medium">تعداد اجرا</div>
+          <div id="ws-stat-runs" class="text-sm font-extrabold text-white mt-0.5 tabular-nums">0</div>
+        </div>
+        <div class="p-2.5 rounded-xl hud-card text-center">
+          <div class="text-[10px] text-slate-400 font-medium">میانگین پاسخ</div>
+          <div id="ws-stat-latency" class="text-sm font-extrabold text-emerald-300 mt-0.5 tabular-nums ltr-code">0 ms</div>
+        </div>
+        <div class="p-2.5 rounded-xl hud-card text-center">
+          <div class="text-[10px] text-slate-400 font-medium">ابزار فعال</div>
+          <div id="ws-stat-tools" class="text-sm font-extrabold text-amber-300 mt-0.5 tabular-nums">0</div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-400">گزارش ممیزی و همکاری</span>
+        <span id="ws-log-count" class="text-[10px] text-slate-500">۰ رویداد</span>
+      </div>
+      <div id="ws-logs-list" class="flex-1 overflow-y-auto custom-scrollbar space-y-2"></div>
+    </div>
+  </aside>
+
+  <!-- Native Modal <dialog>: Company Rewards & Offers Marketplace -->
+  <dialog id="store-dialog" closedby="any" aria-labelledby="store-title">
+    <div class="w-[94vw] max-w-4xl max-h-[88dvh] flex flex-col rounded-3xl bg-[#0b1222] border border-white/15 shadow-2xl overflow-hidden">
+      <div class="p-5 sm:p-6 bg-gradient-to-l from-amber-500/20 via-slate-900 to-indigo-950/80 border-b border-white/10 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>
+          </div>
+          <div>
+            <h1 id="store-title" class="text-base sm:text-lg font-extrabold text-white">فروشگاه آفرها و پاداش‌های سازمانی</h1>
+            <p class="text-xs text-slate-300 mt-0.5">با انجام کارها در پرگار، دیده‌بان، منابع انسانی و پرتال سکه بگیرید و به مزایای شرکتی تبدیل کنید.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-2xl bg-slate-950/75 border border-amber-400/35 flex items-center gap-2">
+            <span class="text-[11px] text-slate-400">موجودی شما:</span>
+            <span id="store-coin-balance" class="text-lg font-black text-amber-300 tabular-nums">۱۸۰</span>
+            <span class="text-xs font-bold text-amber-200/80">سکه</span>
+          </div>
+          <button type="button" id="btn-close-store" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition" aria-label="بستن فروشگاه">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-b border-white/10 bg-slate-950/45 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-white/10">
+          <button type="button" data-storeview="catalog" class="store-view-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition">ویترین آفرها</button>
+          <button type="button" data-storeview="wallet" class="store-view-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+            آفرهای دریافت‌شده من (<span id="store-owned-count">۰</span>)
+          </button>
+        </div>
+
+        <div id="store-filters" class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-cat="all" class="store-cat px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/15 text-white transition">همه</button>
+          <button type="button" data-cat="leave" class="store-cat px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">مرخصی و زمان</button>
+          <button type="button" data-cat="food" class="store-cat px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">کافه و رستوران</button>
+          <button type="button" data-cat="growth" class="store-cat px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">آموزش و ورزش</button>
+          <button type="button" data-cat="vip" class="store-cat px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">امکانات ویژه</button>
+        </div>
+      </div>
+
+      <div id="store-body" class="flex-1 overflow-y-auto custom-scrollbar p-5">
+        <div id="store-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        <div id="store-wallet" class="hidden space-y-2.5"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="plans" class="office-panel" aria-labelledby="plan-heading">
+    <section class="surface">
+      <div class="sheet-heading">
+        <i data-icon="CalendarDays"></i><h2 id="plan-heading">برنامه‌های من</h2>
+        <button data-close data-icon="X" aria-label="بستن برنامه‌ها"></button>
+      </div>
+      <div class="plan-tabs">
+        <button id="reminder-tab" aria-pressed="true"><i data-icon="Bell"></i>یادآورها</button>
+        <button id="rule-tab" aria-pressed="false"><i data-icon="Workflow"></i>قواعد</button>
+      </div>
+      <div id="schedule-list"></div>
+      <form id="schedule-form">
+        <div id="reminder-fields">
+          <label>عنوان یادآور<input name="title" maxlength="100" required placeholder="مثلاً مرور برنامهٔ روز"></label>
+          <label>زمان<input name="time" type="time" value="08:30" required></label>
+        </div>
+        <div id="rule-fields" hidden>
+          <label>وقتی این خدمت<select name="source"></select></label>
+          <label>وضعیت<select name="outcome"><option value="done">انجام شد</option><option value="cancelled">لغو شد</option></select></label>
+          <label>این کار را پیشنهاد بده<select name="target"></select></label>
+        </div>
+        <div class="form-buttons">
+          <button class="primary"><i data-icon="Plus"></i><span>افزودن یادآور</span></button>
+          <button type="button" id="cancel-edit" hidden>انصراف</button>
+          <button type="button" id="remove-plan" hidden>حذف</button>
+        </div>
+      </form>
+      <button id="manage-rules" class="primary" hidden>مدیریت قواعد کارتابل</button>
+      <p id="schedule-note"></p><p class="problem" role="alert"></p>
+    </section>
+  </dialog>
+
+  <aside class="surface" id="plan-notice" hidden aria-live="polite">
+    <i data-icon="Bell"></i>
+    <div><strong></strong><p></p></div>
+    <button id="follow-up" class="primary">باز کردن</button>
+    <button id="dismiss-note" data-icon="X" aria-label="بستن اعلان"></button>
+  </aside>
+
+  <dialog id="builder" class="office-panel" aria-labelledby="builder-heading">
+    <form class="surface" id="office-form">
+      <div class="sheet-heading">
+        <i data-icon="Building"></i><h2 id="builder-heading">ساخت فضای کاری</h2>
+        <button type="button" data-close data-icon="X" aria-label="بستن مدیریت"></button>
+      </div>
+      <div id="switch-office">
+        <label>فضاهای من<select id="office-list"></select></label>
+        <button type="button" id="new-office"><i data-icon="Plus"></i>دفتر جدید</button>
+      </div>
+      <label>نام فضای کاری<input required name="officeName" maxlength="32" placeholder="مثلاً تیم محصول"></label>
+      <h3>دستیارهای موجود</h3>
+      <div id="desk-picker"></div>
+      <h3>ابزارها <small id="tool-summary"></small></h3>
+      <div id="tool-picker"></div>
+      <p id="desk-summary" role="status"></p>
+      <p class="problem" role="alert"></p>
+      <button class="primary">ذخیره و ورود</button>
+      <button type="button" id="default-office">بازگشت به دفتر پیش‌فرض</button>
+    </form>
+  </dialog>
+
+  <dialog id="history-dialog" closedby="any" aria-labelledby="history-title">
+    <div class="surface sheet">
+      <div class="sheet-heading">
+        <i data-icon="History"></i><h2 id="history-title">فعالیت‌های این نشست</h2>
+        <button aria-label="بستن فعالیت‌ها" data-icon="X"></button>
+      </div>
+      <div id="activities" class="custom-scrollbar"></div>
+    </div>
+  </dialog>
+
+  <dialog id="palette-dialog" closedby="any" aria-label="خدمات و دستیارها">
+    <div class="surface sheet">
+      <div class="sheet-heading">
+        <i data-icon="Search"></i>
+        <input id="palette-input" type="search" autofocus autocomplete="off" aria-label="جست‌وجوی خدمات و دستیارها" placeholder="جست‌وجوی خدمات و دستیارها" />
+        <button id="btn-close-palette" aria-label="بستن جست‌وجو" data-icon="X"></button>
+      </div>
+      <p id="result-count" role="status"></p>
+      <div id="palette-results" class="custom-scrollbar"></div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal <dialog>: Human-in-the-Loop (HITL) Approval -->
+  <dialog id="hitl-dialog" closedby="none" aria-labelledby="hitl-title">
+    <div class="w-[92vw] max-w-md rounded-2xl bg-[#0b1222] border border-amber-400/50 shadow-2xl p-5">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 flex items-center justify-center shrink-0 pulse-amber">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-amber-300">پیش‌نمایش درخواست نمایشی</span>
+            <span id="hitl-tool-tag" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-200 border border-amber-400/25 ltr-code">tool</span>
+          </div>
+          <h1 id="hitl-title" class="text-sm font-extrabold text-white mt-1">تأیید پیشنهاد دستیار</h1>
+          <p id="hitl-desc" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div id="hitl-rows" class="mt-3.5 rounded-xl bg-slate-950/70 border border-white/10 divide-y divide-white/10 text-xs overflow-hidden"></div>
+
+      <form method="dialog" class="flex items-center gap-2 mt-4">
+        <button value="approve" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+          تأیید درخواست
+        </button>
+        <button value="reject" autofocus class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          انصراف
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Toast (High z-index, always visible above drawer) -->
+  <div id="toast" role="status" aria-live="polite" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-inner" class="px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-400/30 text-white text-xs font-semibold shadow-2xl backdrop-blur-md"></div>
+  </div>
+
+  <script src="catalog.js"></script>
+  <script src="assets/scene.js"></script>
+  <script src="icons.js"></script>
+  <script src="assets/sky.js"></script>
+  <script src="room.js"></script>
+  <script src="launcher.js"></script>
+  <script src="studio.js"></script>
+  <script src="flows.js"></script>
+  <script src="builder.js"></script>
+  <script src="journey.js"></script>
+  <script src="team.js"></script>
+  <script src="chat.js"></script>
+  <script src="nova.js"></script>
+  <script src="workspace.js"></script>
+  <script src="programs.js"></script>
+  <script type="module">
+    const { portal, workspaceKey, fullOffice, local, legacy, team } = configureOffice();
+    const { THREE, OrbitControls } = OfficeScene;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { antialias: true, alpha:true, powerPreference: 'high-performance' });
+    if (!context && legacy) {
+      document.body.classList.add('no-webgl');
+      document.getElementById('canvas-container').innerHTML =
+        '<p style="margin:35vh auto;text-align:center;color:#282443">نمای سه‌بعدی به WebGL نیاز دارد. <a href="desk.html?demo=office" style="color:#5235c4;text-decoration:underline">بازگشت به میز کار</a></p>';
+    } else {
+    for (const cfg of SYSTEM_CONFIGS) cfg.islandPos = new THREE.Vector3(...cfg.islandPos);
+    // =========================================================================
+    // 3. Interactive office, fitted to the viewport with space for navigation.
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-10,10,6,-6,.1,110);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0,1.95,0);
+    const DEFAULT_CAM_POS = new THREE.Vector3(16,10.75,16);
+    camera.position.copy(DEFAULT_CAM_POS);
+    const renderer = context ? new THREE.WebGLRenderer({ canvas, context, antialias:true, alpha:true }) : null;
+    if (renderer) {
+      renderer.setClearColor(0,0);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+      document.querySelector('#canvas-container').appendChild(canvas);
+    } else {
+      document.body.classList.add('list-only');
+      document.getElementById('btn-back-3d').hidden = true;
+    }
+    const portrait=matchMedia('(max-aspect-ratio: 4/5)');
+    let framing=null;
+    function resizeRoom(transition=false){
+      const before=[camera.left,camera.right,camera.top,camera.bottom];
+      framing=null;
+      const aspect = innerWidth/innerHeight;
+      DEFAULT_CAM_POS.set(16,portrait.matches ? 22 : 6.6,16);
+      // Keep the world origin between the header and the composer, including on short phones.
+      const panel = document.querySelector('#journey:not([hidden])');
+      const side = panel && innerWidth>=820 ? panel.offsetWidth+32 : 0;
+      const top = panel && !side ? 0 : document.querySelector('.office-header').getBoundingClientRect().bottom;
+      const bottom = panel ? (side ? innerHeight-90 : panel.getBoundingClientRect().top) : document.getElementById('request').getBoundingClientRect().top;
+      const stacked = innerWidth <= 920 && (innerHeight > 480 || innerWidth <= 570);
+      const reserved = !panel && stacked ? 54 : 0;
+      const height = Math.max(180, bottom - top - reserved - 14);
+      const width = Math.max(20.1*innerWidth/(innerWidth-side), (portrait.matches ? 16.6 : 9.05) * innerWidth / height);
+      const offset = panel ? side*width/(2*innerWidth) : 0;
+      camera.left = -width/2 + offset; camera.right = width/2 + offset;
+      camera.top = width * (top + bottom - reserved + height * .027) / (2 * innerWidth);
+      camera.bottom = camera.top - width/aspect;
+      if(transition && renderer && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+        framing={before,after:[camera.left,camera.right,camera.top,camera.bottom],start:performance.now()};
+        [camera.left,camera.right,camera.top,camera.bottom]=before;
+        camera.updateProjectionMatrix();
+        return;
+      }
+      camera.updateProjectionMatrix();
+      renderer?.setPixelRatio(Math.min(devicePixelRatio,1.65));
+      renderer?.setSize(innerWidth,innerHeight);
+    }
+    resizeRoom();
+    camera.position.copy(DEFAULT_CAM_POS);
+    const controls = new OrbitControls(camera, canvas);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.enablePan = true;
+    controls.minZoom=.78;
+    controls.maxZoom=3.5;
+    controls.minPolarAngle=.015;
+    controls.maxPolarAngle=1.4;
+    controls.rotateSpeed=.58;
+    controls.minAzimuthAngle=.045;
+    controls.maxAzimuthAngle=Math.PI/2-.045;
+    controls.update();
+    scene.add(new THREE.HemisphereLight(0xffffff,0xb8cadb,1.86));
+    const key = new THREE.DirectionalLight(0xfffaf5,1.87);
+    key.position.set(6,12,4);
+    key.castShadow=true;
+    Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:36});
+    key.shadow.mapSize.set(1024,1024);
+    key.shadow.normalBias=.018;
+    key.shadow.bias=-.00016;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xc6dfff,.87);
+    fill.position.set(-6,5,-4);
+    scene.add(fill);
+    const raycastTargets = [];
+    const islands = new Map();
+    let lastInteraction = 0;
+    const station = renderer && createOffice(scene, raycastTargets, () => { lastInteraction = performance.now(); });
+    function buildSystemIsland(cfg,index) {
+      const {root,haloRing,head,eyes}=station?.(cfg,cfg.slot) || {};
+      // Projected Floating Persian Badge
+      const labelEl = document.createElement('button');
+      labelEl.type = 'button';
+      labelEl.dataset.agent = cfg.id;
+      labelEl.dataset.title = cfg.title;
+      labelEl.className = 'node-overlay flex flex-col items-center gap-1 focus:outline-none';
+      labelEl.innerHTML = `
+        <div class="speech-bubble hidden max-w-[230px] px-2.5 py-1.5 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/15 shadow-xl text-[11px] font-medium text-slate-100 leading-snug text-center"></div>
+        <div class="status-pill flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/90 backdrop-blur-md border border-white/20 shadow-lg hover:border-white/45 transition">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background:${cfg.accentHex}; box-shadow: 0 0 8px ${cfg.accentHex}"></span>
+          <span class="text-[11px] font-bold text-white whitespace-nowrap">${escapeText(cfg.title)}</span>
+          <span class="status-dot text-[10px] font-medium text-slate-400 whitespace-nowrap">آماده</span>
+        </div>
+      `;
+      labelEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openWorkspace(cfg.id);
+      });
+      document.getElementById('labels-layer').appendChild(labelEl);
+
+      islands.set(cfg.id, {
+        id: cfg.id,
+        cfg,
+        root,
+        haloRing,
+        head, eyes,
+        handoffAnchor: cfg.islandPos.clone().add(new THREE.Vector3(0, 1.35, 0)),
+        labelEl,
+        bubbleEl: labelEl.querySelector('.speech-bubble'),
+        statusTextEl: labelEl.querySelector('.status-dot'),
+        pillEl: labelEl.querySelector('.status-pill'),
+        status: 'idle',
+        runs: cfg.initialRuns,
+        latency: cfg.initialLatency,
+        messages: [
+          {
+            role: 'assistant',
+            text: local ? cfg.subtitle + ' · نمونه‌ها را امتحان کن یا پیام خودت را بنویس. مثلاً «' + cfg.quickPrompts[0].prompt + '»' : `سلام! من دستیار ${cfg.title} هستم. یکی از پیشنهادها را انتخاب کن یا درخواستت را بنویس.`
+          }
+        ],
+        logs: [],
+        phase:index*1.7
+      });
+    }
+
+    SYSTEM_CONFIGS.forEach(buildSystemIsland);
+
+    // =========================================================================
+    // 4. GAMIFICATION ENGINE (COINS, XP, QUESTS, STORE & VOUCHERS)
+    // =========================================================================
+    const fxLayer = document.getElementById('fx-layer');
+
+    function spawnCoinBurst(amount, sysId = null) {
+      let x = window.innerWidth / 2;
+      let y = window.innerHeight / 2;
+      if (sysId && islands.has(sysId)) {
+        const isl = islands.get(sysId);
+        const v = isl.handoffAnchor.clone().add(new THREE.Vector3(0, 0.5, 0));
+        v.project(camera);
+        if (v.z <= 1) {
+          x = (v.x * 0.5 + 0.5) * window.innerWidth;
+          y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+        }
+      }
+      const burst = document.createElement('div');
+      burst.className = 'coin-float absolute flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-l from-amber-300 to-amber-500 text-slate-950 font-black text-xs shadow-xl shadow-amber-500/40';
+      burst.style.left = `${x}px`;
+      burst.style.top = `${y}px`;
+      burst.textContent = `+${amount.toLocaleString('fa-IR')} سکه`;
+      fxLayer.appendChild(burst);
+      setTimeout(() => burst.remove(), 1400);
+    }
+
+    function spawnConfettiBurst() {
+      const colors = ['#fbbf24', '#34d399', '#38bdf8', '#fb7185', '#a78bfa'];
+      for (let i = 0; i < 24; i++) {
+        const bit = document.createElement('div');
+        bit.className = 'confetti-bit fixed w-2.5 h-2.5 rounded-sm';
+        bit.style.left = '50%'; bit.style.top = '45%';
+        bit.style.background = colors[i % colors.length];
+        const angle = (i / 24) * Math.PI * 2;
+        const dist = 90 + Math.random() * 140;
+        bit.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        bit.style.setProperty('--dy', `${Math.sin(angle) * dist - 40}px`);
+        bit.style.setProperty('--rot', `${Math.round(Math.random() * 540)}deg`);
+        fxLayer.appendChild(bit);
+        setTimeout(() => bit.remove(), 1450);
+      }
+    }
+
+    function awardCoins(amount, reason, sysId = null, questId = null) {
+      const prevLevel = getLevelInfo(gameState.xp).level;
+      let totalCoins = amount;
+      if (questId && !gameState.completedQuests.includes(questId)) {
+        const q = QUEST_DEFINITIONS.find(item => item.id === questId);
+        if (q) {
+          gameState.completedQuests.push(questId);
+          totalCoins += q.reward;
+          showToast(`مأموریت «${q.title}» تکمیل شد! (+${q.reward.toLocaleString('fa-IR')} سکه ویژه)`);
+        }
+      }
+      gameState.coins += totalCoins;
+      gameState.xp += Math.round(totalCoins * 1.5);
+      saveGameState();
+
+      const newLevel = getLevelInfo(gameState.xp).level;
+      if (newLevel > prevLevel) showToast(`ارتقای سطح به سطح ${newLevel.toLocaleString('fa-IR')}!`);
+
+      spawnCoinBurst(totalCoins, sysId);
+      renderGamificationHUD();
+    }
+
+    function renderGamificationHUD() {
+      document.getElementById('hud-coin-count').textContent = gameState.coins.toLocaleString('fa-IR');
+      document.getElementById('store-coin-balance').textContent = gameState.coins.toLocaleString('fa-IR');
+      const doneCount = gameState.completedQuests.length;
+      document.getElementById('quests-progress-pill').textContent = `${doneCount.toLocaleString('fa-IR')}/${QUEST_DEFINITIONS.length.toLocaleString('fa-IR')}`;
+      document.getElementById('quests-list').innerHTML = QUEST_DEFINITIONS.map(q => {
+        const done = gameState.completedQuests.includes(q.id);
+        return `
+          <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border ${done ? 'bg-emerald-500/10 border-emerald-400/30' : 'hud-card'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${done ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 border border-white/15 text-slate-500'}">
+                ${done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+              </span>
+              <span class="text-[11px] font-semibold ${done ? 'text-emerald-200 line-through' : 'text-slate-200'} truncate">${q.title}</span>
+            </div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${done ? 'bg-emerald-400/20 text-emerald-300' : 'bg-amber-400/15 text-amber-300'} shrink-0">+${q.reward.toLocaleString('fa-IR')}</span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('store-owned-count').textContent = gameState.redeemed.length.toLocaleString('fa-IR');
+    }
+
+    const storeDialog = document.getElementById('store-dialog');
+    let storeView = 'catalog';
+    let storeCategory = 'all';
+
+    function renderStore() {
+      const grid = document.getElementById('store-grid');
+      const wallet = document.getElementById('store-wallet');
+      const filters = document.getElementById('store-filters');
+
+      grid.classList.toggle('hidden', storeView !== 'catalog');
+      filters.classList.toggle('hidden', storeView !== 'catalog');
+      wallet.classList.toggle('hidden', storeView !== 'wallet');
+
+      document.querySelectorAll('.store-view-tab').forEach(btn => {
+        const active = btn.dataset.storeview === storeView;
+        btn.className = active
+          ? 'store-view-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition'
+          : 'store-view-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      });
+      document.querySelectorAll('.store-cat').forEach(btn => {
+        const active = btn.dataset.cat === storeCategory;
+        btn.className = active
+          ? 'store-cat px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/15 text-white transition'
+          : 'store-cat px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition';
+      });
+
+      const items = storeCategory === 'all' ? COMPANY_OFFERS : COMPANY_OFFERS.filter(o => o.category === storeCategory);
+      grid.innerHTML = items.map(offer => {
+        const canBuy = gameState.coins >= offer.cost;
+        const missing = offer.cost - gameState.coins;
+        return `
+          <article class="flex flex-col justify-between p-4 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-amber-400/40 transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gradient-to-l ${offer.accent} text-slate-950">${offer.tag}</span>
+                <span class="text-[10px] font-medium text-slate-400">${offer.badge}</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-white leading-snug">${offer.title}</h3>
+              <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">${offer.desc}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span class="text-sm font-black text-amber-300 tabular-nums">${offer.cost.toLocaleString('fa-IR')}</span>
+                <span class="text-[10px] text-slate-400">سکه</span>
+              </div>
+              <button type="button" data-offer="${offer.id}" ${canBuy ? '' : 'disabled'} class="redeem-btn px-3 py-1.5 rounded-xl text-xs font-bold transition ${canBuy ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-md shadow-amber-500/20' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                ${canBuy ? 'دریافت آفر' : `${missing.toLocaleString('fa-IR')} سکه کم است`}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+      grid.querySelectorAll('.redeem-btn').forEach(btn => {
+        btn.addEventListener('click', () => redeemOffer(btn.dataset.offer));
+      });
+
+      if (gameState.redeemed.length === 0) {
+        wallet.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">هنوز آفری دریافت نکرده‌اید. از ویترین آفرها انتخاب کنید یا با دستیارها سکه بگیرید.</div>';
+      } else {
+        wallet.innerHTML = gameState.redeemed.map(r => `
+          <div class="p-4 rounded-2xl bg-slate-900/80 border border-emerald-400/30 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-white">${r.title}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">ثبت‌شده در ${r.date} • کسر ${r.cost.toLocaleString('fa-IR')} سکه</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/15 text-xs font-bold text-emerald-300 ltr-code">${r.code}</span>
+              <button type="button" data-code="${r.code}" class="copy-code-btn px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition">کپی کد</button>
+            </div>
+          </div>
+        `).join('');
+        wallet.querySelectorAll('.copy-code-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(btn.dataset.code); } catch {}
+            showToast(`کد ${btn.dataset.code} کپی شد`);
+          });
+        });
+      }
+    }
+
+    function redeemOffer(offerId) {
+      const offer = COMPANY_OFFERS.find(o => o.id === offerId);
+      if (!offer || gameState.coins < offer.cost) return;
+      gameState.coins -= offer.cost;
+      const code = `ORG-${Math.floor(1000 + Math.random() * 8999)}`;
+      gameState.redeemed.unshift({
+        id: offer.id, title: offer.title, cost: offer.cost, code,
+        date: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+      });
+      saveGameState();
+      renderGamificationHUD();
+      spawnConfettiBurst();
+      storeView = 'wallet';
+      renderStore();
+      showToast(`آفر «${offer.title}» فعال شد! کد: ${code}`);
+    }
+
+    // =========================================================================
+    // 5. LUMINOUS DATA PACKET BEAMS & ASSISTANT EXECUTION
+    // =========================================================================
+    const activePackets = [];
+
+    function sendEnergyStream(fromId, toId) {
+      const fromIsl = islands.get(fromId);
+      const toIsl = islands.get(toId);
+      if (!renderer || !fromIsl || !toIsl || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const start = fromIsl.handoffAnchor.clone();
+      const end = toIsl.handoffAnchor.clone();
+      const mid = start.clone().lerp(end, 0.5);
+      if (!legacy) {
+        // Keep the path on the floor in front of each desk.
+        for(const [point,isl] of [[start,fromIsl],[end,toIsl]]){
+          point.copy(isl.root.position);
+          point.add(new THREE.Vector3(0,.06,1.52).applyQuaternion(isl.root.quaternion));
+        }
+        mid.copy(start).lerp(end,.5).multiplyScalar(.55);
+        mid.y=.06;
+      } else mid.y += 2.3;
+
+      const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+      if(!legacy){
+        activePackets.push({packet:station.packet(curve),progress:0});
+        return;
+      }
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)),
+        new THREE.LineDashedMaterial({ color: fromIsl.cfg.accentColor, dashSize: 0.25, gapSize: 0.14, transparent: true, opacity: 0.9 })
+      );
+      line.computeLineDistances();
+      scene.add(line);
+
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 16, 16),
+        new THREE.MeshBasicMaterial({ color: fromIsl.cfg.accentColor, transparent: true, opacity: 0.55 })
+      );
+      orb.add(halo);
+      scene.add(orb);
+
+      activePackets.push({ curve, line, orb, progress: 0 });
+    }
+
+    const STATUS_LABELS = {
+      idle: 'آماده',
+      working: 'در حال پردازش',
+      waiting_approval: 'منتظر تأیید شما'
+    };
+
+    function setIslandStatus(id, status, bubbleText = '') {
+      const isl = islands.get(id);
+      if (!isl) return;
+      isl.status = status;
+      isl.pillEl.dataset.status=status;
+      isl.statusTextEl.textContent = STATUS_LABELS[status] || status;
+
+      if (status === 'waiting_approval') {
+        isl.pillEl.classList.add('border-amber-400', 'bg-amber-950/90', 'pulse-amber');
+      } else {
+        isl.pillEl.classList.remove('border-amber-400', 'bg-amber-950/90', 'pulse-amber');
+      }
+
+      if (bubbleText) {
+        isl.bubbleEl.textContent = bubbleText;
+        isl.bubbleEl.classList.remove('hidden');
+        if (status === 'working') {
+          isl.runs += 1;
+          isl.started = performance.now();
+        } else if (status === 'idle' && isl.started) {
+          isl.latency = Math.round((isl.latency * (isl.runs - 1) + performance.now() - isl.started) / isl.runs);
+          isl.started = null;
+        }
+        isl.logs.unshift({
+          time: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          type: STATUS_LABELS[status] || status,
+          text: bubbleText
+        });
+        if (isl.logs.length > 30) isl.logs.pop();
+      } else {
+        isl.bubbleEl.classList.add('hidden');
+      }
+
+      updateDockBadges();
+      if (selectedId === id) refreshWorkspace();
+      if (viewMode === 'bento') renderBentoGrid();
+    }
+
+    const hitlDialog = document.getElementById('hitl-dialog');
+    let pendingHitlResolve = null;
+
+    function askHumanApproval({ toolName, title, desc, rows }) {
+      document.getElementById('hitl-tool-tag').textContent = toolName || 'writes=True';
+      document.getElementById('hitl-title').textContent = title || 'تأیید عملیات';
+      document.getElementById('hitl-desc').textContent = desc || '';
+      document.getElementById('hitl-rows').innerHTML = (rows || []).map(([k, v]) => `
+        <div class="flex items-center justify-between gap-3 px-3 py-2">
+          <span class="text-slate-400 font-medium shrink-0">${k}</span>
+          <span class="text-white font-semibold text-left">${v}</span>
+        </div>
+      `).join('');
+      return new Promise((resolve) => {
+        pendingHitlResolve = resolve;
+        hitlDialog.showModal();
+      });
+    }
+
+    hitlDialog.addEventListener('close', () => {
+      const approved = hitlDialog.returnValue === 'approve';
+      hitlDialog.returnValue = '';
+      if (pendingHitlResolve) {
+        const res = pendingHitlResolve;
+        pendingHitlResolve = null;
+        res(approved);
+      }
+    });
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    function busy() {
+      if (!simRunning && [...islands.values()].every(isl => isl.status === 'idle')) return false;
+      showToast('لطفاً تا پایان درخواست قبلی صبر کن.');
+      return true;
+    }
+
+    async function executePromptOnAssistant(sysId, actionObj) {
+      const isl = islands.get(sysId);
+      if (!isl || busy()) return;
+      if (portal) return portal.compose(isl.cfg.slug, actionObj.prompt);
+      isl.messages.push({ role: 'user', text: actionObj.prompt });
+      if (selectedId === sysId) renderMessages(isl);
+
+      nova?.say('دارم بررسی می‌کنم…', 'busy');
+      setIslandStatus(sysId, 'working', 'در حال بررسی درخواست…');
+      isl.messages.push({ role: 'tool', tool: actionObj.label, state: 'running' });
+      if (selectedId === sysId) renderMessages(isl);
+
+      if (legacy) await sleep(950);
+      else await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      if (actionObj.writes && actionObj.preview) {
+        setIslandStatus(sysId, 'waiting_approval', 'منتظر تأیید شما');
+        const approved = await askHumanApproval({
+          toolName: actionObj.tool,
+          title: actionObj.preview.title,
+          desc: actionObj.preview.desc,
+          rows: actionObj.preview.rows
+        });
+        if (!approved) {
+          const lastTool = [...isl.messages].reverse().find(m => m.role === 'tool');
+          if (lastTool) lastTool.state = 'rejected';
+          isl.messages.push({ role: 'assistant', text: 'عملیات طبق نظر شما لغو شد.' });
+          record(actionObj.tool, true);
+          setIslandStatus(sysId, 'idle');
+          if (selectedId !== sysId) showToast('درخواست لغو شد');
+          return;
+        }
+        awardCoins(20, 'تأیید HITL', sysId, 'q_hitl');
+      }
+
+      const lastTool = [...isl.messages].reverse().find(m => m.role === 'tool');
+      if (lastTool) lastTool.state = 'done';
+
+      const result = actionObj.compute ? actionObj.compute(actionObj.prompt) : actionObj.reply;
+      isl.messages.push({
+        role: 'assistant', text: result, richCard: actionObj.richCard || null,
+        output: local, palette: actionObj.tool === 'design.palette'
+      });
+      if (selectedId === sysId) renderMessages(isl);
+
+      nova?.say('آماده شد! نتیجه رو ببین.', 'done');
+      record(actionObj.tool);
+      if (legacy) awardCoins(actionObj.reward || 20, actionObj.tool, sysId, actionObj.questId || null);
+
+      if (islands.has(actionObj.handoffTo)) {
+        sendEnergyStream(sysId, actionObj.handoffTo);
+        const targetIsl = islands.get(actionObj.handoffTo);
+        if (targetIsl) {
+          targetIsl.messages.push({ role: 'assistant', text: `داده جدید از ${isl.cfg.name} دریافت شد (${actionObj.handoffMsg || 'بسته ارجاع'}).` });
+        }
+      }
+      setIslandStatus(sysId, 'idle', 'انجام شد');
+      setTimeout(() => { if (isl.status === 'idle') setIslandStatus(sysId, 'idle', ''); }, 2200);
+    }
+
+    // =========================================================================
+    // 6. COMFORTABLE DRAWER, BENTO QUICK-GRID & COMMAND PALETTE
+    // =========================================================================
+    const drawer = document.getElementById('workspace-drawer');
+    const bentoOverlay = document.getElementById('bento-overlay');
+    let selectedId = null;
+    let hoveredId = null;
+    let viewMode = 'spatial';
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      lastInteraction = performance.now();
+      nova?.say(mode === 'bento' ? 'از اینجا ابزار دلخواهت رو انتخاب کن.' : 'روی هر میز بزنی، همکارت رو می‌بینی.');
+      document.querySelectorAll('.view-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.setAttribute('aria-pressed', active);
+      });
+      bentoOverlay.classList.toggle('hidden', mode !== 'bento');
+      document.body.classList.toggle("bento",mode==="bento");
+      document.getElementById('labels-layer').inert = mode === 'bento';
+      if (mode === 'bento') {
+        if (selectedId) closeWorkspace();
+        renderBentoGrid();
+      }
+    }
+
+    function renderBentoGrid() {
+      const grid = document.getElementById('bento-grid');
+      grid.innerHTML = SYSTEM_CONFIGS.map(cfg => {
+        const isl = islands.get(cfg.id);
+        return `
+          <article class="hud-glass rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-white/25 transition">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl ${cfg.avatarBg} text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-md">${escapeText(cfg.initials)}</div>
+                  <div class="min-w-0">
+                    <h2 class="text-sm font-extrabold text-white truncate">${escapeText(cfg.name)}</h2>
+                    <p class="text-[11px] text-slate-400 truncate">${escapeText(cfg.subtitle)}</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${cfg.pillStyle} shrink-0">${STATUS_LABELS[isl.status]}</span>
+              </div>
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                ${cfg.quickPrompts.map((q, idx) => `
+                  <button type="button" data-bsys="${cfg.id}" data-bqidx="${idx}" class="bento-quick inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-white/10 hover:border-amber-400/40 text-[11px] text-slate-100 transition">
+                    <span>${escapeText(q.label)}</span>
+                    <span class="text-[10px] font-extrabold text-amber-300">+${(q.reward || 20).toLocaleString('fa-IR')}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px]">
+              <span class="text-slate-400">${cfg.tools.length.toLocaleString('fa-IR')} میان‌بر</span>
+              <button type="button" data-bopen="${cfg.id}" class="bento-open font-bold text-amber-300 hover:text-amber-200 transition">باز کردن گفتگو &larr;</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.bento-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sysId = btn.dataset.bsys;
+          const q = SYSTEM_CONFIGS.find(c => c.id === sysId).quickPrompts[Number(btn.dataset.bqidx)];
+          if (!portal) openWorkspace(sysId);
+          executePromptOnAssistant(sysId, q);
+        });
+      });
+      grid.querySelectorAll('.bento-open').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openWorkspace(btn.dataset.bopen);
+        });
+      });
+    }
+
+    function renderDock() {
+      const dock = document.getElementById('system-dock');
+      dock.innerHTML = SYSTEM_CONFIGS.map((cfg,i) => `
+        <button type="button" data-sys="${cfg.id}" class="dock-btn group flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-transparent hover:bg-white/10 transition shrink-0">
+          <span class="app-icon"><svg viewBox="0 0 24 24">${paths[['FileText','ChartNoAxesColumn','UsersRound','PanelsTopLeft','Workflow'][i]]}</svg></span>
+          <span>${escapeText(cfg.title)}<span class="dock-status">آماده</span></span>
+        </button>
+      `).join('');
+      dock.querySelectorAll('.dock-btn').forEach(btn => {
+        btn.addEventListener('click', () => openWorkspace(btn.dataset.sys));
+      });
+    }
+
+    function updateDockBadges() {
+      document.querySelectorAll('.dock-btn').forEach(btn => {
+        const id = btn.dataset.sys;
+        const isl = islands.get(id);
+        const isSel = selectedId === id;
+        btn.classList.toggle('bg-white/15', isSel);
+        btn.classList.toggle('border-white/25', isSel);
+        if (isl) btn.querySelector('.dock-status').textContent = STATUS_LABELS[isl.status] || isl.status;
+      });
+    }
+
+    function openWorkspace(id) {
+      document.getElementById('journey-close')?.click();
+      if (renderer && viewMode === 'bento') setViewMode('spatial');
+      document.getElementById('system-dock').hidePopover();
+      if (portal) return portal.compose(islands.get(id).cfg.slug, '');
+      selectedId = id;
+      nova?.say('با ' + islands.get(id).cfg.title + ' شروع کنیم؟');
+      switchTab("chat");
+      document.getElementById('ws-chat-input').value = islands.get(id).draft || '';
+      drawer.inert=false;
+      islands.forEach((isl, islId) => {
+        if (isl.haloRing) isl.haloRing.material.opacity = islId === id ? 0.92 : 0.14;
+      });
+      drawer.classList.remove('opacity-0', '-translate-x-[115%]', 'pointer-events-none');
+      refreshWorkspace();
+      updateDockBadges();
+      focusOnIsland(id);
+      document.getElementById('btn-close-drawer').focus({preventScroll:true});
+    }
+
+    function closeWorkspace() {
+      drawer.inert=true;
+      drawer.classList.add('opacity-0', '-translate-x-[115%]', 'pointer-events-none');
+      if(selectedId) setCameraPreset('isometric');
+      if (selectedId && viewMode === 'bento') document.querySelector('.bento-open')?.focus();
+      if (selectedId && viewMode === 'spatial') {
+        document.getElementById(innerWidth > 920 ? 'request-input' : legacy ? 'assistants' : 'nova-face').focus({ preventScroll:true });
+      }
+      selectedId = null;
+      nova?.say('قدم بعدی چیه؟');
+      islands.forEach(isl => { if (isl.haloRing) isl.haloRing.material.opacity = 0.14; });
+      updateDockBadges();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.ws-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.setAttribute('aria-pressed', active);
+        btn.className = active
+          ? 'ws-tab flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold bg-white/15 text-white transition'
+          : 'ws-tab flex-1 py-1.5 px-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition';
+      });
+      document.getElementById('tab-chat').classList.toggle('hidden', tab !== 'chat');
+      document.getElementById('tab-tools').classList.toggle('hidden', tab !== 'tools');
+      document.getElementById('tab-logs').classList.toggle('hidden', tab !== 'logs');
+    }
+
+    function renderRichCard(card) {
+      if (!card) return '';
+      if (card.type === 'letter') {
+        return `
+          <div class="result-card mt-2 p-3 rounded-xl bg-slate-950/75 border border-sky-400/30 space-y-1.5">
+            <div class="text-[11px] font-extrabold text-sky-300">${card.title}</div>
+            <div class="text-[10px] text-slate-400">${card.meta}</div>
+            <div class="text-[11px] text-slate-200 leading-relaxed pt-1 border-t border-white/10">${card.body}</div>
+          </div>
+        `;
+      }
+      if (card.type === 'bars') {
+        return `
+          <div class="result-card mt-2 p-3 rounded-xl bg-slate-950/75 border border-indigo-400/30 space-y-2">
+            <div class="text-[11px] font-extrabold text-indigo-300">${card.title}</div>
+            ${card.bars.map(b => `
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-300 mb-1"><span>${b.name}</span><span class="font-bold">${b.pct.toLocaleString('fa-IR')}٪</span></div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full ${b.tone} rounded-full" style="width:${Math.min(b.pct, 100)}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      if (card.type === 'kv') {
+        return `
+          <div class="result-card mt-2 p-3 rounded-xl bg-slate-950/75 border border-white/15 space-y-1.5">
+            <div class="text-[11px] font-extrabold text-amber-300 mb-1">${card.title}</div>
+            ${card.items.map(([k, v]) => `
+              <div class="flex justify-between gap-2 text-[11px] py-1 border-t border-white/5">
+                <span class="text-slate-400">${k}</span>
+                <span class="font-bold text-slate-100 text-left">${v}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    function escapeText(value) {
+      const el = document.createElement('span');
+      el.textContent = value;
+      return el.innerHTML;
+    }
+
+    function renderMessages(isl) {
+      const box = document.getElementById('ws-messages');
+      box.innerHTML = isl.messages.map((m, index) => {
+        if (m.role === 'user') {
+          return `<div class="flex justify-start"><div class="max-w-[88%] px-3 py-2 rounded-2xl rounded-tr-sm bg-amber-400 text-slate-950 font-semibold text-xs leading-relaxed">${escapeText(m.text)}</div></div>`;
+        }
+        if (m.role === 'tool') {
+          const stateText = m.state === 'running' ? 'در حال اجرا...' : m.state === 'rejected' ? 'لغو شد' : 'تکمیل شد';
+          const badgeTone = m.state === 'rejected' ? 'bg-rose-500/15 text-rose-300 border-rose-500/30' : m.state === 'done' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+          return `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] ${badgeTone}">
+              <span class="font-semibold truncate">${m.tool}</span>
+              <span class="font-bold shrink-0">${stateText}</span>
+            </div>
+          `;
+        }
+        const colors = m.palette ? m.text.match(/hsl\(\d+ \d+% \d+%\)/g) : null;
+        const swatches = colors ? '<div class="swatches">' + colors.map(color =>
+          `<i style="background:${color}"></i>`).join('') + '</div>' : '';
+        const copy = m.output ? `<button class="copy-result" data-copy="${index}">کپی نتیجه</button>` : '';
+        return `<div class="flex justify-end"><div class="max-w-[94%] px-3 py-2.5 rounded-2xl rounded-tl-sm hud-card text-slate-100 text-xs leading-relaxed">${escapeText(m.text)}${swatches}${renderRichCard(m.richCard)}${copy}</div></div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById('ws-messages').addEventListener('click', async event => {
+      const button = event.target.closest('[data-copy]');
+      if (!button || !selectedId) return;
+      try {
+        await navigator.clipboard.writeText(islands.get(selectedId).messages[button.dataset.copy].text);
+        button.textContent = 'کپی شد';
+      } catch {
+        button.textContent = 'متن را انتخاب و کپی کن';
+      }
+    });
+
+    function refreshWorkspace() {
+      if (!selectedId) return;
+      const isl = islands.get(selectedId);
+      if (!isl) return;
+
+      const avatar = document.getElementById('ws-avatar');
+      avatar.className = `w-11 h-11 rounded-2xl flex items-center justify-center text-white font-extrabold text-sm shrink-0 shadow-lg ${isl.cfg.avatarBg}`;
+      avatar.textContent = isl.cfg.initials;
+      document.getElementById('ws-title').textContent = isl.cfg.name;
+      document.getElementById('ws-subtitle').textContent = isl.cfg.subtitle;
+
+      const pill = document.getElementById('ws-status-pill');
+      pill.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${isl.cfg.pillStyle}`;
+      pill.textContent = STATUS_LABELS[isl.status] || isl.status;
+
+      const chips = document.getElementById('ws-quick-chips');
+      chips.innerHTML = isl.cfg.quickPrompts.map((q, idx) => `
+        <button type="button" data-qidx="${idx}" class="quick-chip inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-white/10 hover:border-amber-400/40 text-[11px] font-medium text-slate-100 transition">
+          <span>${escapeText(q.label)}</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-amber-400/15 text-amber-300 text-[9px] font-extrabold">+${(q.reward || 20).toLocaleString('fa-IR')}</span>
+        </button>
+      `).join('');
+      chips.querySelectorAll('.quick-chip').forEach(btn => {
+        btn.addEventListener('click', () => executePromptOnAssistant(isl.id, isl.cfg.quickPrompts[Number(btn.dataset.qidx)]));
+      });
+
+      renderMessages(isl);
+
+      const toolsBox = document.getElementById('tab-tools');
+      toolsBox.innerHTML = isl.cfg.tools.map((t, idx) => `
+        <div class="p-3 rounded-2xl hud-card space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-white">${t.label}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${t.writes ? 'bg-amber-400/15 text-amber-300 border border-amber-400/30' : 'bg-white/10 text-slate-300'}">
+              ${t.writes ? 'تأیید انسانی' : 'فقط خواندنی'}
+            </span>
+          </div>
+          <div class="text-[11px] text-slate-400 ltr-code">${t.name}</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${t.desc}</p>
+          <button type="button" data-tidx="${idx}" class="run-tool-btn w-full mt-1 py-1.5 rounded-xl bg-white/10 hover:bg-amber-400 hover:text-slate-950 text-[11px] font-bold text-white transition">
+            اجرای ابزار
+          </button>
+        </div>
+      `).join('');
+      toolsBox.querySelectorAll('.run-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = isl.cfg.quickPrompts[Number(btn.dataset.tidx)] || isl.cfg.quickPrompts[0];
+          switchTab('chat');
+          executePromptOnAssistant(isl.id, q);
+        });
+      });
+
+      document.getElementById('ws-stat-runs').textContent = isl.runs.toLocaleString('fa-IR');
+      document.getElementById('ws-stat-latency').textContent = `${isl.latency} ms`;
+      document.getElementById('ws-stat-tools').textContent = isl.cfg.tools.length.toLocaleString('fa-IR');
+      document.getElementById('ws-log-count').textContent = `${isl.logs.length.toLocaleString('fa-IR')} رویداد`;
+
+      const logsList = document.getElementById('ws-logs-list');
+      logsList.innerHTML = isl.logs.length === 0
+        ? '<div class="text-xs text-slate-500 text-center py-6">هنوز رویدادی ثبت نشده است.</div>'
+        : isl.logs.map(l => `
+            <div class="p-2.5 rounded-xl hud-card text-xs">
+              <div class="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                <span class="font-bold text-amber-300">${l.type}</span>
+                <span>${l.time}</span>
+              </div>
+              <div class="text-slate-200 leading-snug">${l.text}</div>
+            </div>
+          `).join('');
+    }
+
+    const paletteDialog = document.getElementById('palette-dialog');
+    const plans = createPrograms({ portal, workspaceKey, follow(task) {
+      if (busy()) return false;
+      openWorkspace(task.agent.id);
+      executePromptOnAssistant(task.agent.id, task);
+      return true;
+    }});
+    const { openPalette, resolve, record } = createOfficeLauncher({
+      portal, local, workspaceKey, onResult: plans.onResult,
+      run(task) {
+        if (busy()) return false;
+        if (!portal) openWorkspace(task.agent.id);
+        executePromptOnAssistant(task.agent.id, task);
+        return true;
+      },
+      openAgent: openWorkspace,
+      openStore: () => { renderStore(); storeDialog.showModal(); },
+      renderRichCard
+    });
+
+    // =========================================================================
+    // 7. INTEGRATED CROSS-SYSTEM SCENARIO
+    // =========================================================================
+    let simRunning = false;
+    let simRunId = 0;
+
+    function setStageBadge(text, cls) {
+      const el = document.getElementById('sim-stage-badge');
+      el.textContent = text;
+      el.parentElement.classList.toggle('in-progress',simRunning);
+      el.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full truncate ${cls}`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-inner').textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('opacity-0'), 3000);
+    }
+
+    async function runFullScenario() {
+      if (!fullOffice) return;
+      if (simRunning || [...islands.values()].some(isl=>isl.status!=='idle')) {
+        showToast('یک کار در حال اجراست.');
+        return;
+      }
+      simRunning = true;
+      const myRun = ++simRunId;
+      const aborted = () => myRun !== simRunId;
+
+      document.getElementById('btn-run-label').textContent = 'در حال اجرا...';
+      document.getElementById('btn-run-sim').classList.add('opacity-75', 'cursor-not-allowed');
+
+      try {
+        setStageBadge('۱. منابع انسانی: بررسی کارکرد', 'bg-emerald-500/20 text-emerald-300');
+        setIslandStatus('hr', 'working', 'محاسبه سقف مساعده و کارکرد...');
+        await sleep(1600);
+        if (aborted()) return;
+
+        sendEnergyStream('hr', 'didehban');
+        setIslandStatus('hr', 'idle', '');
+        setStageBadge('۲. دیده‌بان: تحلیل بودجه', 'bg-indigo-500/20 text-indigo-300');
+        setIslandStatus('didehban', 'working', 'اجرای کوئری تحلیل بودجه...');
+        await sleep(1700);
+        if (aborted()) return;
+
+        sendEnergyStream('didehban', 'pargar');
+        setIslandStatus('didehban', 'idle', '');
+        setStageBadge('۳. پرگار: پیش‌نویس نامه', 'bg-sky-500/20 text-sky-300');
+        setIslandStatus('pargar', 'working', 'تنظیم متن نامه به همراه جدول آمار...');
+        await sleep(1500);
+        if (aborted()) return;
+
+        setStageBadge('منتظر تأیید انسانی (HITL)', 'bg-amber-500/20 text-amber-300');
+        setIslandStatus('pargar', 'waiting_approval', 'منتظر تأیید شما');
+
+        const approved = await askHumanApproval({
+          toolName: 'pargar.draft_letter -> abpm.propose_start_flow',
+          title: 'تأیید ارسال نامه به کارتابل پرتال؟',
+          desc: 'گزارش دیده‌بان ضمیمه نامه پرگار شد. با تأیید شما فرآیند در کارتابل پرتال ثبت می‌شود.',
+          rows: [
+            ['تهیه‌کننده', 'دستیار پرگار + آمار دیده‌بان'],
+            ['مقصد', 'کارتابل پرتال (ABPM)'],
+            ['پاداش این مرحله', '+۲۰ سکه تأیید + تکمیل چرخه']
+          ]
+        });
+        if (aborted()) return;
+
+        if (!approved) {
+          setIslandStatus('pargar', 'idle', 'متوقف شد');
+          setStageBadge('متوقف توسط کاربر', 'bg-rose-500/20 text-rose-300');
+          return;
+        }
+        awardCoins(20, 'HITL', 'pargar', 'q_hitl');
+
+        sendEnergyStream('pargar', 'portal');
+        setIslandStatus('pargar', 'idle', '');
+        setStageBadge('۴. پرتال: ثبت در کارتابل', 'bg-amber-500/20 text-amber-300');
+        setIslandStatus('portal', 'working', 'ثبت در کارتابل و ارجاع...');
+        await sleep(1600);
+        if (aborted()) return;
+
+        sendEnergyStream('portal', 'agentic');
+        setIslandStatus('portal', 'idle', '');
+        setStageBadge('۵. هسته ایجنتیک: ممیزی و پاداش', 'bg-rose-500/20 text-rose-300');
+        setIslandStatus('agentic', 'working', 'ثبت ممیزی و اعطای پاداش...');
+        await sleep(1400);
+        if (aborted()) return;
+
+        setIslandStatus('agentic', 'idle', 'چرخه با موفقیت کامل شد!');
+        setStageBadge('تکمیل شد (+سکه)', 'bg-emerald-500/20 text-emerald-300');
+        awardCoins(40, 'چرخه یکپارچه', 'agentic', 'q_scenario');
+        spawnConfettiBurst();
+      } finally {
+        if (!aborted()) {
+          simRunning = false;
+          document.getElementById('sim-stage-badge').parentElement.classList.remove('in-progress');
+          document.getElementById('btn-run-label').textContent = 'اجرای چرخه کامل';
+          document.getElementById('btn-run-sim').classList.remove('opacity-75', 'cursor-not-allowed');
+        }
+      }
+    }
+
+    function resetOffice() {
+      if (!simRunning && busy()) return;
+      simRunId++;
+      simRunning = false;
+      if (hitlDialog.open) hitlDialog.close('reject');
+      document.getElementById('btn-run-label').textContent = 'اجرای چرخه کامل';
+      document.getElementById('btn-run-sim').classList.remove('opacity-75', 'cursor-not-allowed');
+      setStageBadge('آماده به کار', 'bg-white/10 text-slate-100');
+
+      activePackets.forEach(p => { scene.remove(p.line); scene.remove(p.orb); });
+      activePackets.length = 0;
+
+      islands.forEach((isl, id) => setIslandStatus(id, 'idle', ''));
+      setCameraPreset('isometric');
+      showToast('نمای صحنه بازنشانی شد');
+    }
+
+    // =========================================================================
+    // 8. CAMERA FRAMING, RAYCASTING & CONTROLS
+    // =========================================================================
+    let camTween = null;
+
+    function tweenCamera(endPos, endLook, zoom=1) {
+      camTween = { start:performance.now(), zoom, startZoom:camera.zoom, startPos: camera.position.clone(), startLook: controls.target.clone(), endPos, endLook, t: 0 };
+    }
+
+    function focusOnIsland(id) {
+      const isl = islands.get(id);
+      if (!isl) return;
+      const zoom = innerWidth<720 ? 1.4 : 2.18;
+      const shift = selectedId && innerWidth>720 ? drawer.offsetWidth*camera.right/innerWidth/zoom : 0;
+      const look = isl.cfg.islandPos.clone().add(new THREE.Vector3(-shift*.707,1.25,shift*.707));
+      tweenCamera(look.clone().add(new THREE.Vector3(14,12,14)),look,zoom);
+    }
+
+    function setCameraPreset(preset) {
+      if (preset === 'topdown') {
+        tweenCamera(new THREE.Vector3(.02, 20, 1), new THREE.Vector3(0, 0, 0), Math.min(1.35,camera.top/7.9));
+      } else if (preset === 'focus') {
+        focusOnIsland(selectedId || SYSTEM_CONFIGS[0].id);
+      } else {
+        tweenCamera(DEFAULT_CAM_POS.clone(), DEFAULT_CAM_TARGET.clone());
+      }
+    }
+
+    controls.addEventListener('start',()=>camTween=null);
+    for (const [id,ratio] of [['zoom-in',1.25],['zoom-out',.8]]) {
+      document.getElementById(id).onclick=()=> {
+        const zoom=THREE.MathUtils.clamp((camTween?.zoom || camera.zoom)*ratio,controls.minZoom,controls.maxZoom);
+        tweenCamera(camera.position.clone(),controls.target.clone(),zoom);
+      };
+    }
+    document.getElementById('fit').onclick=()=>setCameraPreset('isometric');
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', (e) => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(raycastTargets, false);
+      const hitData = hits.length > 0 ? hits[0].object.userData : null;
+      const newHover = hitData?.sysId || null;
+
+      canvas.style.cursor = hitData ? 'pointer' : 'grab';
+      if (newHover !== hoveredId) {
+        hoveredId = newHover;
+        lastInteraction = performance.now();
+        islands.forEach((isl, islId) => {
+          if (islId === selectedId) isl.haloRing.material.opacity = 0.92;
+          else if (islId === hoveredId) isl.haloRing.material.opacity = 0.55;
+          else isl.haloRing.material.opacity = 0.14;
+        });
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!e.isPrimary || e.button!==0 || Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(raycastTargets, false);
+      if (hits.length > 0) {
+        const u = hits[0].object.userData;
+        if (u.sysId) openWorkspace(u.sysId);
+        else if (u.action === 'open_journey') {
+          if (local) document.getElementById('journey-open').click();
+          else openPalette();
+        }
+      }
+    });
+
+    // Quests Panel Toggle
+    const questsPanel = document.getElementById('quests-panel');
+    const questsBtn = document.getElementById('btn-toggle-quests');
+    function toggleQuests(forceState = null) {
+      const willOpen = forceState !== null ? forceState : questsPanel.classList.contains('hidden');
+      questsPanel.classList.toggle('hidden', !willOpen);
+      questsBtn.setAttribute('aria-expanded', String(willOpen));
+    }
+    questsBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleQuests(); });
+    document.getElementById('btn-close-quests').addEventListener('click', () => toggleQuests(false));
+
+    document.getElementById('btn-run-sim').addEventListener('click', runFullScenario);
+    document.getElementById('btn-reset').addEventListener('click', resetOffice);
+    document.getElementById('btn-close-drawer').addEventListener('click', closeWorkspace);
+    document.getElementById('btn-open-store').addEventListener('click', () => { renderStore(); storeDialog.showModal(); });
+    document.getElementById('btn-close-store').addEventListener('click', () => storeDialog.close());
+    document.querySelectorAll('.store-view-tab').forEach(btn => {
+      btn.addEventListener('click', () => { storeView = btn.dataset.storeview; renderStore(); });
+    });
+    document.querySelectorAll('.store-cat').forEach(btn => {
+      btn.addEventListener('click', () => { storeCategory = btn.dataset.cat; renderStore(); });
+    });
+
+    document.querySelectorAll('.view-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setViewMode(btn.dataset.mode));
+    });
+    document.getElementById('btn-back-3d').addEventListener('click', () => setViewMode('spatial'));
+
+    document.querySelectorAll('.cam-preset').forEach(btn => {
+      btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+    });
+    document.querySelectorAll('.ws-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('ws-chat-input').addEventListener('input', e => {
+      if (selectedId) islands.get(selectedId).draft = e.target.value;
+    });
+    document.getElementById('ws-chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!selectedId) return;
+      const input = document.getElementById('ws-chat-input');
+      const val = input.value.trim();
+      if (!val || busy()) return;
+      islands.get(selectedId).draft = input.value = '';
+      const action = resolve(val,selectedId);
+      if (action) executePromptOnAssistant(selectedId,action);
+      else {
+        const isl = islands.get(selectedId);
+        isl.messages.push({role:'user',text:val},{role:'assistant',text:'درخواستت را دقیق‌تر بنویس یا یکی از کارهای بالا را انتخاب کن.'});
+        renderMessages(isl);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.querySelector('dialog[open]:not(#palette-dialog)')) return;
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyK' || e.key.toLowerCase() === 'k')) {
+        e.preventDefault();
+        if (paletteDialog.open) paletteDialog.close();
+        else openPalette();
+      } else if (e.key === 'Escape' && !document.querySelector(':popover-open')) {
+        if (!questsPanel.classList.contains('hidden')) toggleQuests(false);
+        else if (!paletteDialog.open && !hitlDialog.open && !storeDialog.open && selectedId) closeWorkspace();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!questsPanel.classList.contains('hidden') && !questsPanel.contains(e.target) && !questsBtn.contains(e.target)) {
+        toggleQuests(false);
+      }
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const wireLightDismiss = (dlg) => {
+        let pressedOutside = false;
+        const outside = (e) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+        dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) dlg.close(); });
+      };
+      wireLightDismiss(paletteDialog);
+      wireLightDismiss(storeDialog);
+      wireLightDismiss(document.getElementById('history-dialog'));
+    }
+
+    renderDock();
+    updateDockBadges();
+    if (legacy) renderGamificationHUD();
+
+    // =========================================================================
+    // 9. Camera, animated assistants and transfers
+    // =========================================================================
+    const nova = legacy ? null : createNova({ openPalette, local, spatial: !!renderer });
+    if (local) installFlows(SYSTEM_CONFIGS, nova, escapeText);
+    if (local) {
+      const builder = installBuilder(SYSTEM_CONFIGS, workspaceKey, escapeText);
+      const delegate = installTeam(team, SYSTEM_CONFIGS, nova, escapeText, () => selectedId);
+      installChat({ agents:SYSTEM_CONFIGS, workspaceKey, resolve, delegate, current:() => selectedId });
+      installJourney(SYSTEM_CONFIGS, workspaceKey, builder, {
+        resize(){resizeRoom(true);lastInteraction=performance.now();},
+        activity(busy,waiting,links){
+          islands.forEach((isl,id)=>{
+            isl.busy=busy.has(id);
+            isl.labelEl.classList.toggle('on-duty',isl.busy);
+            isl.labelEl.classList.toggle('on-hold',waiting.has(id));
+          });
+          if(!busy.size) {
+            for(const p of activePackets)p.packet?.dispose();
+            activePackets.length=0;
+          }
+          if(renderer && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+            links.forEach(([a,b])=>{if(a!==b) sendEnergyStream(a,b);});
+          lastInteraction=performance.now();
+        }
+      });
+    }
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    let lastFrame=0;
+
+    controls.addEventListener('change',()=>lastInteraction=performance.now());
+    function animate(now=0) {
+      requestAnimationFrame(animate);
+      if (viewMode === 'bento' || document.hidden || now-lastFrame<30) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (!camTween && !framing && !activePackets.length && (reducedMotion.matches || !document.querySelector('.on-duty')) && lastFrame && now-lastInteraction>700) {
+        if ((reducedMotion.matches && lastFrame > lastInteraction) || now-lastFrame<100) return;
+      }
+      lastFrame=now;
+      const dt = Math.min(clock.getDelta(), 0.2);
+      const elapsed = clock.getElapsedTime();
+
+      if(framing){
+        const {start,before,after}=framing;
+        const t=Math.min(1,Math.max(0,(now-start)/520));
+        const eased=1-Math.pow(1-t,4);
+        [camera.left,camera.right,camera.top,camera.bottom]=before.map((v,i)=>v+(after[i]-v)*eased);
+        camera.updateProjectionMatrix();
+        if(t===1)framing=null;
+      }
+      if (camTween) {
+        camTween.t = reducedMotion.matches ? 1 : Math.min(1,Math.max(0,now-camTween.start)/480);
+        const ease = 1 - Math.pow(1 - camTween.t, 3);
+        camera.zoom=camTween.startZoom+(camTween.zoom-camTween.startZoom)*ease;
+        camera.updateProjectionMatrix();
+        camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+        controls.target.lerpVectors(camTween.startLook, camTween.endLook, ease);
+        if (camTween.t >= 1) camTween = null;
+      }
+
+      for (let i = activePackets.length - 1; i >= 0; i--) {
+        const p = activePackets[i];
+        p.progress += dt * 0.75;
+        if (p.progress >= 1) {
+          if(p.packet)p.packet.dispose();
+          else {
+            scene.remove(p.line,p.orb);
+            for(const m of [p.line,p.orb,...p.orb.children]) {m.geometry.dispose();m.material.dispose();}
+          }
+          activePackets.splice(i, 1);
+        } else {
+          if(p.packet)p.packet.move(p.progress,camera);
+          else p.orb.position.copy(p.curve.getPoint(p.progress));
+        }
+      }
+
+      controls.update();
+      camera.updateMatrixWorld();
+      islands.forEach((isl, id) => {
+        const phase=reducedMotion.matches ? 1 : elapsed*1.3+isl.phase;
+        const active=selectedId===id || hoveredId===id;
+        isl.head.rotation.y += ((active ? .42 : .15*Math.sin(phase))-isl.head.rotation.y)*(reducedMotion.matches ? 1 : .14);
+        isl.head.rotation.x= isl.busy || isl.status==='working' ? .21+.1*Math.sin(phase*7) : .055*Math.sin(phase);
+        isl.head.position.y=1.81+(isl.busy ? .045*Math.sin(phase*6) : .016*Math.sin(phase*1.7));
+        isl.head.rotation.z=isl.busy ? .06*Math.cos(phase*3) : active ? -.12 : 0;
+        isl.head.userData.hands.forEach((hand,i)=>hand.position.y=1.14+(isl.busy ? .072*Math.sin(phase*11+i*Math.PI) : 0));
+        const working=isl.busy || isl.status==='working';
+        isl.haloRing.material.opacity=working ? .83+.17*Math.sin(phase*4) : active ? .65 : 0;
+        isl.haloRing.userData.light.visible=working;
+        isl.haloRing.material.color.setHex(working ? 0xff7b00 : 0x00e5de);
+        isl.eyes.scale.y = phase%5 < .14 ? .1 : 1;
+        isl.root.localToWorld(projVec.set(-.35,portrait.matches ? 3.12 : 2.92,-.67));
+        projVec.project(camera);
+
+        if (Math.abs(projVec.x)>1 || projVec.z > 1 || (selectedId && selectedId!==id) || projVec.y>.87 || projVec.y<-.87) {
+          isl.labelEl.hidden=true;
+        } else {
+          const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+          isl.labelEl.style.left = `${Math.min(innerWidth-34, Math.max(34,x))}px`;
+          isl.labelEl.style.top = `${y}px`;
+          isl.labelEl.hidden=false;
+        }
+      });
+
+      station.update(reducedMotion.matches ? 0 : elapsed);
+      renderer.render(scene,camera);
+    }
+
+    window.addEventListener('resize',()=>{
+      resizeRoom();
+      if(selectedId) focusOnIsland(selectedId);
+      else setCameraPreset('isometric');
+    });
+    if (renderer) animate();
+    if (!renderer || (!legacy && location.hash === '#list')) setViewMode('bento');
+    }
+  </script>
+</body>
+</html>
